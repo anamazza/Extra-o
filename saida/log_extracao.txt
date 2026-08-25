@@ -1,0 +1,90 @@
+61 unidades lidas da aba 'unidades' de SIASUS_PA_RJ_2021_2026.xlsx
+Checkpoint encontrado: 1 meses já processados (agregados_2020.json)
+Listagem HTTP falhou (listagem HTTP indisponível: <urlopen error timed out>).
+Caindo para FTP porta 21.
+Conectando em ftp://ftp.datasus.gov.br/dissemin/publicos/SIASUS/200801_/Dados ...
+Transporte FTP: 54199 arquivos no diretório do SIA/SUS (o servidor limita conexões por IP: download serial em 1 conexão, processamento em 3 processos).
+  MVM 2020-01: 1 arquivo(s): PARJ2001.dbc
+  MVM 2020-02: 1 arquivo(s): PARJ2002.dbc
+  MVM 2020-04: 1 arquivo(s): PARJ2004.dbc
+  MVM 2020-05: 1 arquivo(s): PARJ2005.dbc
+  MVM 2020-06: 1 arquivo(s): PARJ2006.dbc
+  MVM 2020-07: 1 arquivo(s): PARJ2007.dbc
+  MVM 2020-08: 1 arquivo(s): PARJ2008.dbc
+  MVM 2020-09: 1 arquivo(s): PARJ2009.dbc
+  MVM 2020-10: 1 arquivo(s): PARJ2010.dbc
+  MVM 2020-11: 1 arquivo(s): PARJ2011.dbc
+  MVM 2020-12: 1 arquivo(s): PARJ2012.dbc
+  MVM 2021-01: 2 arquivo(s): PARJ2101a.dbc, PARJ2101b.dbc
+  MVM 2021-02: 2 arquivo(s): PARJ2102a.dbc, PARJ2102b.dbc
+  MVM 2021-03: 2 arquivo(s): PARJ2103a.dbc, PARJ2103b.dbc
+  MVM 2021-04: 2 arquivo(s): PARJ2104a.dbc, PARJ2104b.dbc
+  MVM 2021-05: 2 arquivo(s): PARJ2105a.dbc, PARJ2105b.dbc
+  MVM 2021-06: 2 arquivo(s): PARJ2106a.dbc, PARJ2106b.dbc
+    PARJ2001.dbc: baixado (83.5 MB)
+    PARJ2001.dbc: 2,915,796 registros lidos, 601,155 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2002.dbc: baixado (91.5 MB)
+  MVM 2020-01: concluído e salvo no checkpoint
+    PARJ2004.dbc: já em cache
+    PARJ2004.dbc: 1,882,024 registros lidos, 355,445 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2002.dbc: 2,846,762 registros lidos, 538,989 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2005.dbc: baixado (40.2 MB)
+  MVM 2020-02: concluído e salvo no checkpoint
+  MVM 2020-04: concluído e salvo no checkpoint
+    PARJ2005.dbc: 1,712,958 registros lidos, 298,915 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2006.dbc: baixado (54.3 MB)
+  MVM 2020-05: concluído e salvo no checkpoint
+    PARJ2006.dbc: 2,057,407 registros lidos, 477,867 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2007.dbc: baixado (76.4 MB)
+  MVM 2020-06: concluído e salvo no checkpoint
+    PARJ2007.dbc: 2,682,824 registros lidos, 735,269 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2008.dbc: baixado (91.0 MB)
+  MVM 2020-07: concluído e salvo no checkpoint
+    PARJ2008.dbc: 2,917,154 registros lidos, 677,943 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2009.dbc: baixado (100.9 MB)
+  MVM 2020-08: concluído e salvo no checkpoint
+    PARJ2009.dbc: 3,031,986 registros lidos, 676,705 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2010.dbc: baixado (121.2 MB)
+  MVM 2020-09: concluído e salvo no checkpoint
+    PARJ2010.dbc: 2,966,066 registros lidos, 506,965 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2011.dbc: baixado (117.0 MB)
+  MVM 2020-10: concluído e salvo no checkpoint
+    PARJ2011.dbc: 3,020,592 registros lidos, 552,181 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2012.dbc: baixado (89.7 MB)
+  MVM 2020-11: concluído e salvo no checkpoint
+    PARJ2012.dbc: 2,814,618 registros lidos, 565,055 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2101a.dbc: baixado (41.8 MB)
+  MVM 2020-12: concluído e salvo no checkpoint
+    PARJ2101a.dbc: 1,648,849 registros lidos, 4,171 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2101b.dbc: baixado (36.0 MB)
+    PARJ2101b.dbc: 1,201,859 registros lidos, 0 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2102a.dbc: baixado (40.5 MB)
+  MVM 2021-01: concluído e salvo no checkpoint
+    PARJ2102a.dbc: 1,433,089 registros lidos, 440 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2102b.dbc: baixado (42.7 MB)
+    PARJ2102b.dbc: 1,220,076 registros lidos, 0 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2103a.dbc: baixado (43.3 MB)
+  MVM 2021-02: concluído e salvo no checkpoint
+    PARJ2103a.dbc: 1,689,649 registros lidos, 193 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2103b.dbc: baixado (41.4 MB)
+    PARJ2103b.dbc: 1,376,011 registros lidos, 0 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2104a.dbc: baixado (38.8 MB)
+  MVM 2021-03: concluído e salvo no checkpoint
+    PARJ2104a.dbc: 1,520,474 registros lidos, 0 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2104b.dbc: baixado (42.0 MB)
+    PARJ2104b.dbc: 1,405,681 registros lidos, 0 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2105a.dbc: baixado (41.1 MB)
+  MVM 2021-04: concluído e salvo no checkpoint
+    PARJ2105a.dbc: 1,566,067 registros lidos, 0 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2105b.dbc: baixado (46.7 MB)
+    PARJ2105b.dbc: 1,514,034 registros lidos, 0 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2106a.dbc: baixado (39.1 MB)
+  MVM 2021-05: concluído e salvo no checkpoint
+    PARJ2106a.dbc: 1,429,614 registros lidos, 0 das unidades acompanhadas com PA_CMP em 2020
+    PARJ2106b.dbc: baixado (49.9 MB)
+    PARJ2106b.dbc: 1,604,498 registros lidos, 0 das unidades acompanhadas com PA_CMP em 2020
+  MVM 2021-06: concluído e salvo no checkpoint
+
+Planilha gerada: SIASUS_PA_RJ_2020_2026.xlsx
+  Unidades acompanhadas: 61
+  Meses de 2020 com produção encontrada: 12 (2020-01, 2020-02, 2020-03, 2020-04, 2020-05, 2020-06, 2020-07, 2020-08, 2020-09, 2020-10, 2020-11, 2020-12)
