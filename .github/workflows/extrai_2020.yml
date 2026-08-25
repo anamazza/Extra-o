@@ -1,0 +1,76 @@
+name: extrai-2020
+# Roda a extração 2020 do SIA/SUS num runner (que tem acesso ao FTP do
+# DATASUS) e commita a planilha final em saida/ neste mesmo branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/extract-2020-data-dgbevx']
+    paths: ['.github/workflows/extrai_2020.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: extrai-2020
+  cancel-in-progress: false
+
+jobs:
+  extrai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/extract-2020-data-dgbevx
+
+      - name: Restaurar cache do DATASUS
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            cache_datasus
+            agregados_2020.json
+          key: datasus-pa-rj-2020-${{ github.run_id }}
+          restore-keys: |
+            datasus-pa-rj-2020-
+
+      - name: Dependências
+        run: python3 -m pip install --quiet pyreaddbc dbfread openpyxl numpy
+
+      - name: Conferir planilha original
+        run: |
+          python3 -c "import openpyxl, sys; wb = openpyxl.load_workbook('SIASUS_PA_RJ_2021_2026.xlsx', read_only=True); need = {'quantidade_produzida','quantidade_aprovada','valor_produzido','valor_aprovado','por_carater','por_grupo_proc','unidades','dados_long'}; faltam = need - set(wb.sheetnames); sys.exit('abas faltando: %s' % faltam if faltam else 0)"
+
+      - name: Extração 2020 (DATASUS)
+        run: |
+          set -o pipefail
+          python3 -u gera_planilha_2020_2026.py \
+            --original SIASUS_PA_RJ_2021_2026.xlsx \
+            --transporte auto --paralelo 3 2>&1 | tee log_extracao.txt
+
+      - name: Salvar cache do DATASUS
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            cache_datasus
+            agregados_2020.json
+          key: datasus-pa-rj-2020-${{ github.run_id }}
+
+      - name: Publicar resultados no branch
+        run: |
+          set -e
+          mkdir -p saida
+          cp SIASUS_PA_RJ_2020_2026.xlsx saida/
+          cp agregados_2020.json saida/
+          cp log_extracao.txt saida/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f saida/SIASUS_PA_RJ_2020_2026.xlsx saida/agregados_2020.json saida/log_extracao.txt
+          git commit -m "Planilha 2020-2026 gerada pela extração no Actions [skip ci]"
+          ok=""
+          for i in 1 2 3 4; do
+            if git push origin HEAD:claude/extract-2020-data-dgbevx; then ok=1; break; fi
+            git pull --rebase origin claude/extract-2020-data-dgbevx || true
+            sleep 5
+          done
+          [ -n "$ok" ]

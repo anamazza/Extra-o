@@ -33,7 +33,7 @@ FTP público do DATASUS.
 ### Como rodar
 
 ```bash
-pip install openpyxl pyreaddbc dbfread
+pip install openpyxl pyreaddbc dbfread numpy
 
 python gera_planilha_2020_2026.py --original SIASUS_PA_RJ_2021_2026.xlsx
 # saída: SIASUS_PA_RJ_2020_2026.xlsx
@@ -46,6 +46,22 @@ Opções úteis:
 - `--pular-download` — remonta a planilha a partir do checkpoint
   (`agregados_2020.json`), sem acessar o FTP.
 - `--cache-dir` / `--checkpoint` / `--saida` — caminhos alternativos.
+- `--transporte auto|http|ftp` — espelho HTTP(S) do FTP do DATASUS com
+  fallback para FTP porta 21 (padrão `auto`).
+- `--paralelo N` — arquivos baixados/processados ao mesmo tempo
+  (padrão min(4, CPUs)).
+- `--leitor rapido|dbfread` — leitor dos DBF; `rapido` é vetorizado com
+  numpy e cai sozinho para o `dbfread` se o arquivo fugir do layout.
+- `--apagar-dbc` — apaga cada `.dbc` após processar (menos disco).
+
+### Rodando pelo GitHub Actions
+
+O workflow `.github/workflows/extrai_2020.yml` roda a extração inteira num
+runner (que alcança o FTP do DATASUS), usando a cópia da planilha original
+commitada neste branch, e publica os resultados em `saida/`
+(`SIASUS_PA_RJ_2020_2026.xlsx`, `agregados_2020.json`, `log_extracao.txt`).
+O cache de `.dbc` e o checkpoint vão para o cache do Actions, então um
+re-run retoma de onde parou.
 
 ### Requisitos e comportamento
 
