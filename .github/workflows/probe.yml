@@ -1,0 +1,58 @@
+name: probe
+# Sonda descartável: confirma o que o runner alcança antes da extração real.
+on:
+  push:
+    branches: ['claude/extract-2020-data-dgbevx']
+    paths: ['.github/workflows/probe.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: probe
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: DATASUS listagem HTTP
+        run: |
+          echo "== GET listagem do diretorio SIASUS via HTTPS =="
+          curl -sS --max-time 90 -o listagem.html \
+            -w "HTTP %{http_code} bytes=%{size_download}\n" \
+            "https://ftp.datasus.gov.br/dissemin/publicos/SIASUS/200801_/Dados/" || true
+          echo "-- arquivos PARJ de MVM 2020/2021 na listagem:"
+          grep -oiE 'PARJ2[01][01][0-9][a-z]?\.dbc' listagem.html | sort -u | head -60 || echo "nenhum PARJ encontrado"
+
+      - name: DATASUS download teste (velocidade)
+        run: |
+          for f in PARJ2001a.dbc PARJ2001.dbc; do
+            echo "== $f"
+            curl -sS --max-time 600 -o "$f" \
+              -w "HTTP %{http_code} bytes=%{size_download} tempo=%{time_total}s vel=%{speed_download}B/s\n" \
+              "https://ftp.datasus.gov.br/dissemin/publicos/SIASUS/200801_/Dados/$f" || true
+            ls -la "$f" 2>/dev/null || true
+          done
+
+      - name: DATASUS FTP porta 21
+        run: |
+          curl -sS --max-time 60 "ftp://ftp.datasus.gov.br/dissemin/publicos/SIASUS/200801_/Dados/" 2>&1 | grep -icE 'PARJ' || echo "FTP indisponivel no runner"
+
+      - name: Drive - a planilha original e publica?
+        run: |
+          echo "== uc?export=download"
+          curl -sSL --max-time 90 -o original_uc.bin \
+            -w "HTTP %{http_code} bytes=%{size_download} ct=%{content_type}\n" \
+            "https://drive.google.com/uc?export=download&id=1Nd4VosYuPhmjH5dErCc_PwfUbO7k6JmE" || true
+          file original_uc.bin; sha256sum original_uc.bin || true
+          echo "== docs export?format=xlsx"
+          curl -sSL --max-time 90 -o original_export.bin \
+            -w "HTTP %{http_code} bytes=%{size_download} ct=%{content_type}\n" \
+            "https://docs.google.com/spreadsheets/d/1Nd4VosYuPhmjH5dErCc_PwfUbO7k6JmE/export?format=xlsx" || true
+          file original_export.bin; sha256sum original_export.bin || true
+
+      - name: Python e dependencias
+        run: |
+          python3 --version
+          time pip install --quiet pyreaddbc dbfread openpyxl numpy
+          python3 -c "import pyreaddbc, dbfread, openpyxl, numpy; print('deps ok')"
