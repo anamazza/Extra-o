@@ -111,6 +111,20 @@ def conectar_ftp():
     return ftp
 
 
+def conectar_ftp_teimoso(tentativas=6):
+    """O FTP do DATASUS limita conexões por IP; insiste com espera crescente."""
+    erro = None
+    for t in range(1, tentativas + 1):
+        try:
+            return conectar_ftp()
+        except ftplib.all_errors as e:
+            erro = e
+            print(f"    conexão FTP falhou ({e}); tentativa {t}/{tentativas}",
+                  flush=True)
+            time.sleep(min(60, 10 * t))
+    raise RuntimeError(f"não consegui conectar no FTP do DATASUS: {erro}")
+
+
 def listar_arquivos_mes(listagem, ano, mes):
     """Arquivos PA do RJ de um mês de processamento (pode haver partes a, b, ...)."""
     yy, mm = f"{ano % 100:02d}", f"{mes:02d}"
@@ -189,13 +203,13 @@ def baixar(ftp, nome, destino):
             print(f"    {nome}: baixado ({os.path.getsize(destino)/1e6:.1f} MB)")
             return ftp
         except ftplib.all_errors as e:
-            print(f"    {nome}: falha ({e}); tentativa {tentativa}/3")
+            print(f"    {nome}: falha ({e}); tentativa {tentativa}/3", flush=True)
             time.sleep(5 * tentativa)
             try:
                 ftp.quit()
             except Exception:
                 pass
-            ftp = conectar_ftp()
+            ftp = conectar_ftp_teimoso()
     raise RuntimeError(f"não consegui baixar {nome} do FTP do DATASUS")
 
 
@@ -414,39 +428,22 @@ def carregar_checkpoint(caminho):
     return set(d.get("mvm_processados", [])), base, carater, grupo
 
 
-_FTP_WORKER = None  # conexão FTP própria de cada processo worker
-
-
-def _baixar_ftp_worker(nome, destino):
-    global _FTP_WORKER
-    if os.path.exists(destino) and os.path.getsize(destino) > 0:
-        print(f"    {nome}: já em cache", flush=True)
-        return
-    if _FTP_WORKER is None:
-        erro = None
-        for tentativa in range(1, 4):
-            try:
-                _FTP_WORKER = conectar_ftp()
-                break
-            except ftplib.all_errors as e:
-                erro = e
-                time.sleep(15 * tentativa)
-        if _FTP_WORKER is None:
-            raise RuntimeError(f"sem conexão FTP no worker: {erro}")
-    _FTP_WORKER = baixar(_FTP_WORKER, nome, destino)
-
-
-def _tarefa(args):
-    """Worker de processo: baixa (se preciso) e agrega um arquivo."""
-    nome, cache_dir, cnes_list, leitor, apagar_dbc, transporte, base_http = args
+def _tarefa_http(args):
+    """Worker de processo (transporte HTTP): baixa se preciso e agrega."""
+    nome, cache_dir, cnes_list, leitor, apagar_dbc, base_http = args
     destino = os.path.join(cache_dir, nome)
-    if transporte == "http":
-        baixar_http(nome, destino, base_http)
-    else:
-        _baixar_ftp_worker(nome, destino)
+    baixar_http(nome, destino, base_http)
     base, carater, grupo, _, _ = processar_dbc(destino, set(cnes_list),
                                                leitor=leitor, apagar_dbc=apagar_dbc)
     return nome, base, carater, grupo
+
+
+def _tarefa_processar(args):
+    """Worker de processo: só agrega um .dbc já baixado."""
+    destino, cnes_list, leitor, apagar_dbc = args
+    base, carater, grupo, _, _ = processar_dbc(destino, set(cnes_list),
+                                               leitor=leitor, apagar_dbc=apagar_dbc)
+    return os.path.basename(destino), base, carater, grupo
 
 
 def etapa_download(cnes_set, mvm_fim, cache_dir, checkpoint, transporte="auto",
@@ -464,7 +461,7 @@ def etapa_download(cnes_set, mvm_fim, cache_dir, checkpoint, transporte="auto",
         print("Todos os meses já estavam no checkpoint — nada a baixar.")
         return base, carater, grupo
 
-    listagem, base_http, transporte_efetivo = None, None, None
+    listagem, base_http, transporte_efetivo, ftp_conn = None, None, None, None
     if transporte in ("auto", "http"):
         try:
             listagem, base_http = listar_http()
@@ -478,15 +475,12 @@ def etapa_download(cnes_set, mvm_fim, cache_dir, checkpoint, transporte="auto",
             print("Caindo para FTP porta 21.")
     if listagem is None:
         print(f"Conectando em ftp://{FTP_HOST}{FTP_DIR} ...")
-        ftp = conectar_ftp()
-        listagem = ftp.nlst()
-        try:
-            ftp.quit()
-        except Exception:
-            pass
+        ftp_conn = conectar_ftp_teimoso()
+        listagem = ftp_conn.nlst()
         transporte_efetivo = "ftp"
         print(f"Transporte FTP: {len(listagem)} arquivos no diretório do SIA/SUS "
-              f"({max(1, paralelo)} conexões em paralelo).")
+              f"(o servidor limita conexões por IP: download serial em 1 conexão, "
+              f"processamento em {max(1, paralelo)} processos).")
 
     por_mes, fila = {}, []
     for ano, mes in pendentes:
@@ -507,28 +501,52 @@ def etapa_download(cnes_set, mvm_fim, cache_dir, checkpoint, transporte="auto",
     cnes_list = sorted(cnes_set)
     pendencia_mes = dict(por_mes)
     parciais_mes = {r: ({}, {}, {}) for r in por_mes}
+
+    def registrar(fut, rotulo, nome):
+        # uma exceção aqui aborta o run; meses completos ficam no checkpoint
+        _, pb, pc, pg = fut.result()
+        pm = parciais_mes[rotulo]
+        _fundir_base(pm[0], pb)
+        _fundir_soma(pm[1], pc)
+        _fundir_soma(pm[2], pg)
+        pendencia_mes[rotulo] = pendencia_mes[rotulo] - {nome}
+        if not pendencia_mes[rotulo]:
+            _fundir_base(base, pm[0])
+            _fundir_soma(carater, pm[1])
+            _fundir_soma(grupo, pm[2])
+            del parciais_mes[rotulo]
+            mvm_ok.add(rotulo)
+            salvar_checkpoint(checkpoint, mvm_ok, base, carater, grupo)
+            print(f"  MVM {rotulo}: concluído e salvo no checkpoint", flush=True)
+
     with ProcessPoolExecutor(max_workers=max(1, paralelo)) as pool:
-        futuros = {pool.submit(_tarefa, (nome, cache_dir, cnes_list, leitor,
-                                         apagar_dbc, transporte_efetivo,
-                                         base_http)): (rotulo, nome)
-                   for rotulo, nome in fila}
-        for fut in as_completed(futuros):
-            rotulo, nome = futuros[fut]
-            # uma exceção aqui aborta o run; meses completos ficam no checkpoint
-            _, pb, pc, pg = fut.result()
-            pm = parciais_mes[rotulo]
-            _fundir_base(pm[0], pb)
-            _fundir_soma(pm[1], pc)
-            _fundir_soma(pm[2], pg)
-            pendencia_mes[rotulo] = pendencia_mes[rotulo] - {nome}
-            if not pendencia_mes[rotulo]:
-                _fundir_base(base, pm[0])
-                _fundir_soma(carater, pm[1])
-                _fundir_soma(grupo, pm[2])
-                del parciais_mes[rotulo]
-                mvm_ok.add(rotulo)
-                salvar_checkpoint(checkpoint, mvm_ok, base, carater, grupo)
-                print(f"  MVM {rotulo}: concluído e salvo no checkpoint", flush=True)
+        futuros = {}
+        if transporte_efetivo == "http":
+            for rotulo, nome in fila:
+                fut = pool.submit(_tarefa_http, (nome, cache_dir, cnes_list,
+                                                 leitor, apagar_dbc, base_http))
+                futuros[fut] = (rotulo, nome)
+        else:
+            for rotulo, nome in fila:
+                destino = os.path.join(cache_dir, nome)
+                if os.path.exists(destino) and os.path.getsize(destino) > 0:
+                    print(f"    {nome}: já em cache", flush=True)
+                else:
+                    if ftp_conn is None:
+                        ftp_conn = conectar_ftp_teimoso()
+                    ftp_conn = baixar(ftp_conn, nome, destino)
+                fut = pool.submit(_tarefa_processar, (destino, cnes_list,
+                                                      leitor, apagar_dbc))
+                futuros[fut] = (rotulo, nome)
+                for pronto in [f for f in futuros if f.done()]:
+                    registrar(pronto, *futuros.pop(pronto))
+        if ftp_conn is not None:
+            try:
+                ftp_conn.quit()
+            except Exception:
+                pass
+        for fut in as_completed(list(futuros)):
+            registrar(fut, *futuros.pop(fut))
     return base, carater, grupo
 
 
