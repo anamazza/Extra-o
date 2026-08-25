@@ -41,6 +41,9 @@ python gera_planilha_2020_2026.py --original SIASUS_PA_RJ_2021_2026.xlsx
 
 Opções úteis:
 
+- `--transporte http` — baixa pelo espelho HTTP (porta 80) do mesmo
+  servidor, para redes que bloqueiam FTP. O padrão (`auto`) tenta FTP e
+  cai para HTTP sozinho.
 - `--mvm-fim 2022-06` — estende a janela de apresentação tardia para
   cobrir os casos especiais de 18 meses (download maior).
 - `--pular-download` — remonta a planilha a partir do checkpoint
@@ -49,11 +52,15 @@ Opções úteis:
 
 ### Requisitos e comportamento
 
-- Python 3.9+; ~4 GB livres em disco (os `.dbc` mensais do RJ viram `.dbf`
+- Python 3.9 a 3.13 (o `pyreaddbc` ainda não tem wheel para o 3.14; se
+  precisar, `pip install datasus-dbc` serve de alternativa que o script usa
+  sozinho); ~4 GB livres em disco (os `.dbc` mensais do RJ viram `.dbf`
   temporários de até ~1,5 GB durante o processamento).
-- Acesso a `ftp://ftp.datasus.gov.br` (porta 21). Em redes corporativas que
-  bloqueiam FTP, rode em outra rede e leve o `agregados_2020.json` +
-  `--pular-download`.
+- Acesso a `ftp.datasus.gov.br` — por FTP (porta 21) ou HTTP (porta 80,
+  `--transporte http`). No ambiente em nuvem do Claude Code, o host precisa
+  ser liberado nas configurações de rede do ambiente, e só o HTTP passa
+  pelo proxy. Se nenhum dos dois funcionar, rode em outra rede e leve o
+  `agregados_2020.json` + `--pular-download`.
 - **Retomável**: os `.dbc` ficam em cache e o progresso é salvo por mês no
   checkpoint; se a conexão cair, rode de novo que continua de onde parou.
 - Tempo aproximado: 1 h a 2 h no total (maior parte é download do FTP do
