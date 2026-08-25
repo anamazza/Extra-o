@@ -1,0 +1,4 @@
+__pycache__/
+cache_datasus/
+agregados_2020.json
+*.xlsx
